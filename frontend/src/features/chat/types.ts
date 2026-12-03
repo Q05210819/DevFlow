@@ -2,13 +2,6 @@ export type RunStatus = "queued" | "running" | "succeeded" | "failed";
 
 export type RunSummary = { run_id: string; job_id: string; status: RunStatus };
 
-export type ConversationView = {
-  id: string;
-  selected_repository_ids: string[];
-  archived: boolean;
-  created_at: string;
-};
-
 export type ConversationSummary = {
   id: string;
   selected_repository_ids: string[];

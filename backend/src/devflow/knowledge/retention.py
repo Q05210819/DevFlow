@@ -8,7 +8,7 @@ identity, provenance and capacity metadata survive as ``expired``.
 
 import hashlib
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import timedelta
 from uuid import UUID
 
@@ -53,7 +53,6 @@ class RetentionResult:
     chunks_reclaimed: int = 0
     wrapped: bool = False
     cursor: UUID | None = None
-    protected: set[UUID] = field(default_factory=set)
 
 
 def _candidate_ids(repository_id: UUID, after: UUID | None):
@@ -424,7 +423,6 @@ class KnowledgeRetention:
                 result.examined += 1
                 if revision.id in protected:
                     result.deferred += 1
-                    result.protected.add(revision.id)
                     continue
                 reclaimed = False
                 if revision.id in with_body:

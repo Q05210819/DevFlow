@@ -13,7 +13,7 @@ export function LoginEntry() {
   </main>;
 }
 
-export function ProtectedShell({ children, adminOnly = false }: { children: React.ReactNode; adminOnly?: boolean }) {
+export function ProtectedShell({ children }: { children: React.ReactNode }) {
   const { session, isLoading, error, logout } = useSession();
   const [logoutError, setLogoutError] = useState(false);
   if (isLoading) return <main className="message-card" role="status">正在确认会话…</main>;
@@ -38,8 +38,6 @@ export function ProtectedShell({ children, adminOnly = false }: { children: Reac
       </div>
     </header>
     {logoutError && <p className="banner error" role="alert">退出失败，请重试。</p>}
-    {adminOnly && session.user.role !== "admin"
-      ? <main className="message-card" role="alert"><h1>无权访问管理页面</h1><p>该页面仅供管理员使用。</p></main>
-      : <Fragment key={session.user.id}>{children}</Fragment>}
+    <Fragment key={session.user.id}>{children}</Fragment>
   </div>;
 }

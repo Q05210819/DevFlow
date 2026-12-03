@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ApiError } from "@/lib/api";
+import { ApiError, isRevoked } from "@/lib/api";
 import { errorMessage, Pagination } from "@/features/admin/common";
 import { useSession } from "@/features/session/use-session";
 import { CitationPreview } from "./citation-preview";
@@ -57,12 +57,6 @@ const failureCodes: Record<string, string> = {
   validation_error: "问题或检索范围无效，请检查后重试。",
 };
 
-const revokedCodes = ["resource_not_found", "permission_revoked", "reauth_required", "permission_missing", "github_installation_unavailable"];
-
-function revoked(error: unknown) {
-  return error instanceof ApiError && (error.status === 401 || revokedCodes.includes(error.code));
-}
-
 function failureText(error: unknown) {
   if (error instanceof ApiError) return failureCodes[error.code] ?? errorMessage(error);
   return errorMessage(error);
@@ -113,7 +107,7 @@ export function KnowledgeSearch() {
 
   // Revocation is derived from the current query error; the effect only
   // clears external caches, never the render state.
-  const revokedNow = revoked(view.error);
+  const revokedNow = isRevoked(view.error);
   useEffect(() => {
     if (!revokedNow) return;
     const key = knowledgeSearchKey(userId);

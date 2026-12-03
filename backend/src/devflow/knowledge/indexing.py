@@ -246,8 +246,6 @@ def evaluate_index_availability(
     corpus,
     active: IndexVersion | None,
     target: IndexVersion | None,
-    *,
-    fingerprint: IndexFingerprint | None = None,
 ) -> IndexAvailability:
     """Pure database-state evaluation; never calls Milvus."""
     if corpus is None or corpus.target_generation <= 0 or not corpus.target_sha:
@@ -260,11 +258,6 @@ def evaluate_index_availability(
         and active.purged_at is None
     )
     if active_ready and active.target_generation == generation:
-        if (
-            fingerprint is not None
-            and fingerprint_from(active.fingerprint) != fingerprint
-        ):
-            return IndexAvailability("stale", "fingerprint_mismatch", active.id)
         return IndexAvailability("ready", None, active.id)
     if (
         target is not None
@@ -299,39 +292,6 @@ class IndexAvailabilityService:
     def __init__(self, factory, *, index=None):
         self.factory = factory
         self.index = index
-
-    async def check(
-        self,
-        repository_id: UUID,
-        *,
-        fingerprint: IndexFingerprint | None = None,
-        verify_storage: bool = False,
-    ) -> IndexAvailability:
-        async with self.factory() as db:
-            corpus = await db.get(KnowledgeCorpus, repository_id)
-            active = None
-            target = None
-            if corpus is not None:
-                if corpus.active_index_version_id is not None:
-                    active = await db.get(IndexVersion, corpus.active_index_version_id)
-                if corpus.target_generation > 0:
-                    target = await db.scalar(
-                        select(IndexVersion)
-                        .where(
-                            IndexVersion.repository_id == repository_id,
-                            IndexVersion.target_generation == corpus.target_generation,
-                        )
-                        .order_by(
-                            IndexVersion.created_at.desc(), IndexVersion.id.desc()
-                        )
-                        .limit(1)
-                    )
-            result = evaluate_index_availability(
-                corpus, active, target, fingerprint=fingerprint
-            )
-        if not verify_storage or self.index is None or not result.ready:
-            return result
-        return await self.verify(result.index_id)
 
     async def verify(self, index_id: UUID) -> IndexAvailability:
         """Verify one published version against Milvus without creating anything.

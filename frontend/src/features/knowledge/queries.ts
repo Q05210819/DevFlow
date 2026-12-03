@@ -2,6 +2,7 @@
 
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { queryDefaults } from "@/lib/query";
 import type { Page, RepositoryView } from "@/lib/types";
 import { pendingStatus, useRepository, useRepositoryQuery } from "@/features/repositories/queries";
 import type { SyncSummary } from "@/features/repositories/types";
@@ -76,7 +77,7 @@ export function useRepositoryCatalog(userId: string, limit: number, cursor: stri
       if (cursor) search.set("cursor", cursor);
       return api<Page<RepositoryView & { sync: SyncSummary }>>(`/api/v1/repositories?${search.toString()}`, { signal });
     },
-    retry: false, refetchOnWindowFocus: false, refetchOnReconnect: false,
+    ...queryDefaults,
   });
 }
 
@@ -85,7 +86,7 @@ export function useKnowledgeOverviews(userId: string, repositoryIds: string[]) {
     queries: repositoryIds.map(id => ({
       queryKey: [...knowledgeSearchKey(userId), "overview", id],
       queryFn: ({ signal }: { signal: AbortSignal }) => api<KnowledgeView>(`/api/v1/repositories/${encodeURIComponent(id)}/knowledge`, { signal }),
-      retry: false, refetchOnWindowFocus: false, refetchOnReconnect: false,
+      ...queryDefaults,
     })),
   });
 }
@@ -106,7 +107,7 @@ export function useQueryView(userId: string, run: QueryRun | null) {
       { signal },
     ),
     enabled: run !== null,
-    retry: false, refetchOnWindowFocus: false, refetchOnReconnect: false,
+    ...queryDefaults,
     refetchInterval: query => pendingStatus(query.state.data?.status) ? 1000 : false,
     meta: { poll: true },
   });
@@ -127,7 +128,7 @@ export function useCitationPreview(userId: string, run: QueryRun | null, citatio
     // Never refetch on mount: the App Router's StrictMode double-mount would
     // otherwise cancel and repeat the initial request.
     staleTime: Infinity, refetchOnMount: false,
-    retry: false, refetchOnWindowFocus: false, refetchOnReconnect: false,
+    ...queryDefaults,
   });
 }
 

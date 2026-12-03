@@ -21,7 +21,7 @@ function failureMessage(code: string | null) {
 }
 
 export function JobView({ jobId }: { jobId: string }) {
-  const { job, events, connection, recover } = useJobEvents(jobId, 0, false);
+  const { job, events, connection, recover } = useJobEvents(jobId);
   if (connection === "denied") return <main className="content"><h1>检查不可访问</h1><p role="alert">登录已过期，或您已无权查看此检查。私有详情已清除。</p><Link href="/repositories">返回仓库</Link></main>;
   const status = job && (isTerminal(job.status) ? job.status : events.at(-1)?.status ?? job.status);
   return <main className="content">

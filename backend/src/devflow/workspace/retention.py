@@ -28,7 +28,6 @@ class RetentionResult:
     examined: int = 0
     evicted: int = 0
     orphans: int = 0
-    unavailable: int = 0
     deferred: int = 0
 
 

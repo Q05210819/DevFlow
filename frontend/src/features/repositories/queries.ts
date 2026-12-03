@@ -2,7 +2,8 @@
 
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ApiError, api } from "@/lib/api";
+import { ApiError, api, isRevoked } from "@/lib/api";
+import { queryDefaults } from "@/lib/query";
 import type { RepositoryDetailView, SyncView } from "./types";
 
 export const pendingStatus = (value: string | undefined) => ["queued", "running", "retry_wait"].includes(value ?? "");
@@ -25,7 +26,7 @@ export function createAccess() {
         return data;
       } catch (error) {
         if (error instanceof ApiError && error.retryAt !== null) { state.retryAt = Math.max(state.retryAt, error.retryAt); for (const listener of listeners) listener(); }
-        if (state.active && error instanceof ApiError && (error.status === 401 || ["resource_not_found", "permission_revoked", "reauth_required", "permission_missing", "github_installation_unavailable"].includes(error.code))) state.revoke();
+        if (state.active && isRevoked(error)) state.revoke();
         throw error;
       }
     },
@@ -46,7 +47,7 @@ export function useRepositoryQuery<T>(identity: readonly unknown[], suffix: stri
     queryKey: [...scope.prefix, ...identity],
     queryFn: ({ signal }) => scope.access.request<T>(`${scope.path}${suffix}${search ? `?${search}` : ""}`, { signal }),
     enabled: enabled && scope.access.active && !scope.access.denied,
-    retry: false, refetchOnWindowFocus: false, refetchOnReconnect: false,
+    ...queryDefaults,
     meta: { poll },
   });
 }

@@ -82,7 +82,6 @@ class _State(TypedDict, total=False):
     previous_call_id: str | None
     prepared: dict
     tool_exchange: dict
-    call_index: int
     answer_call_id: str | None
     outcome_status: str
 
@@ -290,8 +289,6 @@ def _load_prepared(state: _State) -> PreparedCall:
     payload = state.get("prepared")
     try:
         return PreparedCall(
-            messages=(),
-            tools=(),
             manifest=EvidenceManifest.model_validate(payload["manifest"]),
             body=base64.b64decode(payload["body"], validate=True),
             request_hash=payload["request_hash"],
@@ -572,7 +569,7 @@ class ChatGraph:
             _dump_evidence(evidence),
             scope=evidence.scope,
         )
-        update: dict = {"current_call_id": str(call_id), "call_index": 0}
+        update: dict = {"current_call_id": str(call_id)}
         if evidence.status == "no_evidence":
             update["outcome_status"] = "no_evidence"
         return update
@@ -609,7 +606,6 @@ class ChatGraph:
         return {
             "previous_call_id": state["current_call_id"],
             "current_call_id": str(call_id),
-            "call_index": 1,
         }
 
     async def _failed_retrieval(
@@ -755,7 +751,6 @@ class ChatGraph:
                 "tool_call_id": reply.tool_call_id,
                 "query": reply.tool_query,
             },
-            "call_index": 1,
         }
 
     async def _replay_model(
@@ -786,7 +781,6 @@ class ChatGraph:
                 return {"outcome_status": "answer_validation_failed"}
             return {
                 "tool_exchange": _exchange_from(call.arguments),
-                "call_index": 1,
             }
         if receipt.status in ("reserved", "dispatched"):
             await self.budget.mark_unknown(lease, receipt.id)

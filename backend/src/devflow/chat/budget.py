@@ -146,18 +146,6 @@ class BudgetService:
         if isinstance(outcome, _Rejected):
             raise outcome.error
 
-    async def prune_receipts(self, *, limit: int = 100) -> int:
-        """Delete settled terminal evidence past retention; keep everything else."""
-        if (
-            not isinstance(limit, int)
-            or isinstance(limit, bool)
-            or not 1 <= limit <= 1000
-        ):
-            raise ValueError("limit must be between 1 and 1000")
-        async with transaction(self.factory) as db:
-            count = await prune_settled_receipts(db, limit=limit)
-        return count
-
     async def _reserve(
         self, db, lease, run_id, ordinal, request_hash, parameter_version
     ):

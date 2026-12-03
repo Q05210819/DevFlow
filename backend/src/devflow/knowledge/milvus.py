@@ -860,17 +860,6 @@ class MilvusIndex:
             raise AppError("service_unavailable", 503, "Milvus returned invalid scores")
         return _finite_float(value, "score")
 
-    def delete_version(self, index_id: UUID) -> None:
-        index_id = _uuid(index_id, "index_id")
-        self._require_ready()
-        expression = f"index_version_id == {json.dumps(str(index_id))}"
-        self._call(
-            lambda: self._connection.delete(
-                self.collection, filter=expression, timeout=self._build_timeout
-            ),
-            "Milvus delete failed",
-        )
-
     def purge_version(self, index_id: UUID) -> bool:
         """Delete one version's rows without creating or loading a collection.
 

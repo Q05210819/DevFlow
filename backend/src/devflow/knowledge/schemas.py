@@ -287,12 +287,6 @@ class QueryView(StrictDTO):
     completed_at: datetime | None
 
 
-class RetentionResult(StrictDTO):
-    scanned: Count
-    deleted: Count
-    retained: Count
-
-
 def upload_filename(value):
     if (
         not valid_path(value)

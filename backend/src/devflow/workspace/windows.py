@@ -7,7 +7,6 @@ after all handles are owned. Unsupported Job policies fail closed.
 import ctypes as c
 import os
 import subprocess
-import time
 from ctypes import wintypes as w
 
 k = c.WinDLL("kernel32", use_last_error=True)
@@ -326,14 +325,6 @@ class NativeProcess:
         code = w.DWORD()
         _check(_exit_code(self.handle, c.byref(code)))
         return code.value
-
-    def wait(self, timeout):
-        deadline = time.monotonic() + timeout
-        while self.poll() is None:
-            if time.monotonic() >= deadline:
-                raise subprocess.TimeoutExpired("owned_git", timeout)
-            time.sleep(0.01)
-        return self.poll()
 
     def close(self):
         if self.handle:

@@ -21,19 +21,16 @@ from devflow.knowledge.models import (
     Document,
     DocumentRevision,
     ImportMember,
-    ImportRepositoryEpoch,
     KnowledgeCorpus,
     KnowledgeImport,
     RevisionDependency,
     RevisionPin,
-    UploadStage,
 )
 from devflow.knowledge.schemas import (
     PATH_RULE_VERSION,
     SourceBytes,
     SourceIdentity,
     SourcePreview,
-    WorkspaceImportRequest,
 )
 from devflow.knowledge.service import KnowledgeService
 from devflow.pagination import CursorCodec
@@ -382,35 +379,6 @@ class SourceReader:
                 if interrupted:
                     raise asyncio.CancelledError
 
-    async def read(self, actor, identity):
-        identity = SourceIdentity.model_validate(identity.model_dump())
-        deadline = time.monotonic() + 5
-        try:
-            async with asyncio.timeout(5):
-                async with self._pinned(actor, identity, deadline) as (body, reason, _):
-                    if reason:
-                        raise not_found()
-                    if identity.workspace_id:
-                        if self.workspace is None:
-                            raise AppError(
-                                "service_unavailable",
-                                503,
-                                "Workspace reader unavailable",
-                            )
-                        original = await self.workspace.raw(
-                            actor,
-                            identity.repository_id,
-                            identity.workspace_id,
-                            identity.path,
-                            sha=identity.sha,
-                        )
-                        if original != body:
-                            raise changed()
-                    result = SourceBytes(identity=identity, body=body)
-                return result
-        except TimeoutError:
-            raise AppError("attempt_timeout", 503, "Source read timed out") from None
-
     async def preview(
         self, actor, identity, *, start_line=1, line_count=500, cursor=None
     ):
@@ -530,179 +498,6 @@ class SourceReader:
                 return result
         except TimeoutError:
             raise AppError("attempt_timeout", 503, "Source preview timed out") from None
-
-    async def _import_context(self, actor, import_id, path):
-        async with self.factory() as db:
-            imported = await db.get(KnowledgeImport, import_id)
-            if imported is None:
-                raise not_found()
-            dependencies = tuple(
-                await db.scalars(
-                    select(ImportRepositoryEpoch.repository_id)
-                    .where(ImportRepositoryEpoch.import_id == import_id)
-                    .order_by(ImportRepositoryEpoch.repository_id)
-                )
-            )
-        grant = await self.access.verify(actor, dependencies, fresh=True)
-        async with self.factory.begin() as db:
-            await self.access.lock(db, grant)
-            await self.service._admin(db, actor)
-            await self.service._original_epochs(db, imported, grant)
-            corpus = await db.get(
-                KnowledgeCorpus, imported.repository_id, with_for_update=True
-            )
-            current = await db.get(
-                KnowledgeImport, import_id, with_for_update=True, populate_existing=True
-            )
-            now = await db.scalar(select(func.clock_timestamp()))
-            if (
-                current.status not in {"queued", "building"}
-                or current.deadline <= now
-                or corpus is None
-                or corpus.target_generation != current.target_generation
-                or current.path_rule_version != PATH_RULE_VERSION
-            ):
-                raise changed()
-            if current.kind == "workspace":
-                request = WorkspaceImportRequest.model_validate(current.request)
-                if (
-                    request.repository_id != current.repository_id
-                    or request.workspace_id != current.workspace_id
-                    or path_reason(
-                        path,
-                        document_paths=request.document_paths,
-                        code_paths=request.code_paths,
-                    )
-                    is not None
-                ):
-                    raise AppError(
-                        "validation_error", 422, "Source path is not selected"
-                    )
-                context = (
-                    current.repository_id,
-                    current.workspace_id,
-                    current.sha,
-                    current.source_repository_id,
-                    dependencies,
-                )
-                # The Workspace reader reauthorizes its exact version/scopes under
-                # the existing process guard; this descriptor is never a grant.
-                from devflow.workspace.models import WorkspaceVersion
-
-                version = await db.get(WorkspaceVersion, current.workspace_id)
-                if (
-                    version is None
-                    or version.repository_id != current.repository_id
-                    or version.source_repository_id != current.source_repository_id
-                    or version.commit_sha != current.sha
-                    or {UUID(scope["repository_id"]) for scope in version.scopes}
-                    != set(dependencies)
-                ):
-                    raise changed()
-                body = None
-            elif current.kind == "upload":
-                if path is not None:
-                    raise AppError(
-                        "validation_error", 422, "Upload does not have a Git path"
-                    )
-                request = current.request
-                stage = await db.get(
-                    UploadStage, UUID(request["staging_id"]), with_for_update=True
-                )
-                if (
-                    stage is None
-                    or stage.actor_id != actor.id
-                    or stage.consumed_import_id != current.id
-                    or stage.filename != request["filename"]
-                ):
-                    raise not_found()
-                member = await db.scalar(
-                    select(ImportMember)
-                    .where(
-                        ImportMember.import_id == current.id, ImportMember.ordinal == 0
-                    )
-                    .with_for_update()
-                )
-                if member is None or member.revision_id != stage.revision_id:
-                    raise not_found()
-                document_id = await db.scalar(
-                    select(DocumentRevision.document_id).where(
-                        DocumentRevision.id == stage.revision_id
-                    )
-                )
-                document = await db.get(Document, document_id, with_for_update=True)
-                if (
-                    document is None
-                    or document.deleted
-                    or document.kind != "upload"
-                    or document.repository_id != current.repository_id
-                    or document.source_repository_id != current.repository_id
-                    or member.source_key != str(document.id)
-                    or (
-                        request.get("document_id") is not None
-                        and request["document_id"] != str(document.id)
-                    )
-                ):
-                    raise not_found()
-                revision = await db.scalar(
-                    select(DocumentRevision)
-                    .options(defer(DocumentRevision.body))
-                    .where(DocumentRevision.id == stage.revision_id)
-                    .with_for_update()
-                )
-                if revision is None:
-                    raise not_found()
-                actual_dependencies = set(
-                    await db.scalars(
-                        select(RevisionDependency.repository_id).where(
-                            RevisionDependency.revision_id == revision.id
-                        )
-                    )
-                )
-                if (
-                    revision.availability != "available"
-                    or actual_dependencies != {document.repository_id}
-                    or revision.workspace_id is not None
-                    or revision.sha is not None
-                    or revision.source_version != revision.revision_hash
-                ):
-                    raise not_found()
-                body = await db.scalar(
-                    select(DocumentRevision.body).where(
-                        DocumentRevision.id == revision.id
-                    )
-                )
-                if body is None:
-                    raise not_found()
-                body_valid(body)
-                if hashlib.sha256(body).hexdigest() != revision.revision_hash:
-                    raise changed()
-                context = (
-                    document.id,
-                    revision.id,
-                    revision.revision_hash,
-                    dependencies,
-                )
-            else:
-                raise not_found()
-            final_now = await db.scalar(select(func.clock_timestamp()))
-            if current.deadline <= final_now:
-                raise changed()
-            return context, body
-
-    async def read_import(self, actor, import_id, *, path=None):
-        context, body = await self._import_context(actor, import_id, path)
-        if body is None:
-            if self.workspace is None:
-                raise AppError(
-                    "service_unavailable", 503, "Workspace reader unavailable"
-                )
-            repo, workspace, sha, _, _ = context
-            body = await self.workspace.raw(actor, repo, workspace, path, sha=sha)
-        final, _ = await self._import_context(actor, import_id, path)
-        if final != context:
-            raise changed()
-        return body_valid(body)
 
     async def _active_manifest(self, db, import_id, grant):
         await self.access.lock(db, grant)

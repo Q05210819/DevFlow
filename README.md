@@ -217,8 +217,6 @@ docker compose --env-file .env -f infra/compose.yaml -f infra/compose.dev.yaml \
 | `DEVFLOW_SECRETS_DIR` | Compose 必填 | secret 文件所在绝对目录 | 无 |
 | `DEVFLOW_IMAGE_TAG` | 否 | Compose 构建镜像 tag | `local` |
 | `DEVFLOW_API_ORIGIN` | 否 | 前端开发服务器 rewrite `/api/:path*` 的目标；仅 `NODE_ENV=development` 生效 | `http://127.0.0.1:8000` |
-| `OAUTH_STATE_TTL_SECONDS` | 否 | OAuth state 有效期 | `600` |
-| `SESSION_TTL_SECONDS` | 否 | 会话有效期 | `28800` |
 | `PERMISSION_CACHE_TTL_SECONDS` | 否 | 权限缓存时间 | `60` |
 
 ### GitHub 集成

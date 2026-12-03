@@ -12,7 +12,7 @@ export function isTerminal(status: JobStatus) { return status === "succeeded" ||
 type Progress = { sequence: number; status: JobStatus; attempt: number };
 type Connection = "loading" | "live" | "retrying" | "paused" | "closed" | "denied";
 
-export function useJobEvents(jobId: string, initialSequence: number, terminal: boolean) {
+export function useJobEvents(jobId: string) {
   const { session } = useSession();
   const queryClient = useQueryClient();
   const userId = session?.user.id;
@@ -25,8 +25,8 @@ export function useJobEvents(jobId: string, initialSequence: number, terminal: b
     if (!userId) return;
     let active = true;
     let denied = false;
-    let finishing = terminal;
-    let sequence = initialSequence;
+    let finishing = false;
+    let sequence = 0;
     let initialized = false;
     let failures = 0;
     let source: EventSource | undefined;
@@ -105,6 +105,6 @@ export function useJobEvents(jobId: string, initialSequence: number, terminal: b
     recover.current = () => { if (active && !denied && !pending) { failures = 0; clearTimeout(timer); setConnection("retrying"); void refresh(); } };
     void refresh();
     return () => { active = false; close(); clearTimeout(timer); recover.current = () => {}; void queryClient.cancelQueries({ queryKey: key }); queryClient.removeQueries({ queryKey: key }); };
-  }, [jobId, userId, initialSequence, terminal, queryClient]);
+  }, [jobId, userId, queryClient]);
   return { job, events, connection, recover: () => recover.current() };
 }
