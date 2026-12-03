@@ -43,13 +43,10 @@ async def job_version(db, job_id, settings):
 
 
 class WorkspaceService:
-    def __init__(
-        self, factory, policy, settings, *, data=None, tokens=None, cache=None
-    ):
+    def __init__(self, factory, policy, settings, *, tokens=None):
         self.factory, self.policy, self.settings = factory, policy, settings
-        self.data = data or GitHubDataClient(policy.github)
+        self.data = GitHubDataClient(policy.github)
         self.tokens = tokens or InstallationTokens(policy.github)
-        self.cache = cache
 
     async def request(self, actor, repo, selection, key):
         try:

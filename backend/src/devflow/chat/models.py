@@ -139,7 +139,6 @@ class AgentRun(Base):
     job_id: Mapped[UUID] = mapped_column(ForeignKey("jobs.id"))
     actor_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
     thread_id: Mapped[UUID] = mapped_column(default=uuid4)
-    graph_version: Mapped[str] = mapped_column(String(64))
     selection: Mapped[dict] = mapped_column(JSONB)
     scope: Mapped[dict | None] = mapped_column(JSONB)
     status: Mapped[str] = mapped_column(String(16), server_default="queued")

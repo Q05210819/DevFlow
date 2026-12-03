@@ -1,7 +1,6 @@
 """Bounded public chat contracts. Private scopes never leave the server."""
 
 from datetime import datetime
-from decimal import Decimal
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -11,7 +10,6 @@ from devflow.facts.schemas import StrictDTO
 from devflow.knowledge.schemas import QuerySelection
 
 Count = Annotated[int, Field(strict=True, ge=0)]
-PositiveCount = Annotated[int, Field(strict=True, gt=0)]
 
 
 class ConversationView(StrictDTO):
@@ -97,14 +95,9 @@ class DeletionReceipt(StrictDTO):
 
 
 class Reservation(StrictDTO):
-    """The full input and output ceiling held before any request is sent."""
+    """The durable receipt identifying the reservation held before a request."""
 
     receipt_id: UUID
-    amount: Decimal
-    currency: str
-    pricing_version: str
-    input_cap: PositiveCount
-    output_cap: PositiveCount
 
 
 class ProviderUsage(StrictDTO):

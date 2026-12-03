@@ -445,9 +445,8 @@ async def health_view(db, repo):
 
 
 class HealthService:
-    def __init__(self, factory, policy, settings, *, cache=None):
+    def __init__(self, factory, policy, settings):
         self.factory, self.policy, self.settings = factory, policy, settings
-        self.cache = cache
 
     async def _locked(self, db, lease, frozen=None):
         repo = await db.scalar(select(Job.repository_id).where(Job.id == lease.job_id))
@@ -491,8 +490,7 @@ class HealthService:
 
         retention = WorkspaceRetention(
             self.factory,
-            self.cache
-            or GitCache(self.settings.workspace_cache_root, GitRunner(self.settings)),
+            GitCache(self.settings.workspace_cache_root, GitRunner(self.settings)),
             self.settings,
         )
         async with transaction(self.factory) as db:

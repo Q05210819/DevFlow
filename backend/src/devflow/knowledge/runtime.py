@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Literal
 
 from devflow.config import Settings
-from devflow.knowledge.inference import LocalInference, ModelFingerprint, ModelLoader
+from devflow.knowledge.inference import LocalInference, ModelFingerprint
 from devflow.knowledge.owner import ModelOwner
 
 RuntimeStatus = Literal["starting", "ready", "not_ready", "unhealthy", "stopped"]
@@ -25,17 +25,10 @@ class RuntimeHealth:
 
 
 class ModelRuntime:
-    def __init__(
-        self,
-        settings: Settings,
-        *,
-        owner: ModelOwner | None = None,
-        inference: LocalInference | None = None,
-        loader: ModelLoader | None = None,
-    ):
+    def __init__(self, settings: Settings):
         self._settings = settings
-        self._owner = owner or ModelOwner(Path(settings.model_lock_path))
-        self.inference = inference or LocalInference(settings, loader=loader)
+        self._owner = ModelOwner(Path(settings.model_lock_path))
+        self.inference = LocalInference(settings)
         self._ready = False
         self._unhealthy = False
         self._closed = False

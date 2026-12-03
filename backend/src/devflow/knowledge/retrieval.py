@@ -114,13 +114,9 @@ class FusedCandidate:
 def fuse(
     bm25: Sequence[RankedHit],
     dense: Sequence[RankedHit],
-    *,
-    k: int = RRF_K,
 ) -> tuple[FusedCandidate, ...]:
     """Reciprocal-rank fusion, deduplicated by index version and chunk ID."""
 
-    if k < 1:
-        raise ValueError("RRF k must be positive")
     bm25_ranks: dict[tuple[UUID, UUID], int] = {}
     dense_ranks: dict[tuple[UUID, UUID], int] = {}
     for hits, ranks in ((bm25, bm25_ranks), (dense, dense_ranks)):
@@ -134,7 +130,7 @@ def fuse(
         bm25_rank = bm25_ranks.get(key)
         dense_rank = dense_ranks.get(key)
         score = sum(
-            1.0 / (k + rank) for rank in (bm25_rank, dense_rank) if rank is not None
+            1.0 / (RRF_K + rank) for rank in (bm25_rank, dense_rank) if rank is not None
         )
         fused.append(
             FusedCandidate(
@@ -169,7 +165,6 @@ class RankedChunk:
 def select_evidence(
     candidates: Sequence[RankedChunk],
     *,
-    limit: int = EVIDENCE_LIMIT,
     per_file: int = PER_FILE_LIMIT,
 ) -> tuple[RankedChunk, ...]:
     """Apply the final caps without letting overlap or duplicates through."""
@@ -195,7 +190,7 @@ def select_evidence(
         per_file_count[key] = per_file_count.get(key, 0) + 1
         intervals.setdefault(key, []).append((start, end))
         selected.append(candidate)
-        if len(selected) == limit:
+        if len(selected) == EVIDENCE_LIMIT:
             break
     return tuple(selected)
 
@@ -212,10 +207,10 @@ class RetrievalContext:
 
 
 class RetrievalService:
-    def __init__(self, factory, policy, *, access=None, inference=None, index=None):
+    def __init__(self, factory, policy, *, inference=None, index=None):
         self.factory = factory
         self.policy = policy
-        self.access = access or KnowledgeAccess(policy)
+        self.access = KnowledgeAccess(policy)
         self.inference = inference
         self.index = index
 

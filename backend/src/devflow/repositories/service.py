@@ -64,7 +64,7 @@ class RepositoryService:
         credentials: CredentialService,
         settings: Settings,
         *,
-        policy: RepositoryPolicy | None = None,
+        policy: RepositoryPolicy,
     ):
         self.factory, self.github, self.credentials, self.settings = (
             factory,
@@ -72,7 +72,7 @@ class RepositoryService:
             credentials,
             settings,
         )
-        self.policy = policy or RepositoryPolicy(factory, github, credentials, settings)
+        self.policy = policy
 
     def codec(self):
         key = read_secret_file(self.settings.app_signing_key_file)

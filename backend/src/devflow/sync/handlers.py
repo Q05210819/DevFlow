@@ -20,11 +20,9 @@ class CollectedPage:
     unavailable: list[SyncTarget] = field(default_factory=list)
 
 
-async def run_sync(lease, service, client, tokens, *, collector=None):
-    if collector is None:
-        from devflow.sync.collectors import collect_step
+async def run_sync(lease, service, client, tokens):
+    from devflow.sync.collectors import collect_step
 
-        collector = collect_step
     try:
         for _ in range(100):
             work = await service.snapshot(lease)
@@ -53,7 +51,7 @@ async def run_sync(lease, service, client, tokens, *, collector=None):
                     ),
                     before_request=reserve,
                 )
-                page = await collector(work, BudgetClient(), token)
+                page = await collect_step(work, BudgetClient(), token)
             except AppError as error:
                 if error.code != "permission_missing":
                     raise

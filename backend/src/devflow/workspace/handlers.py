@@ -39,9 +39,7 @@ async def prepare(service, lease):
     deadline = time.monotonic() + 600
     guard = None
     cancel = threading.Event()
-    cache = service.cache or GitCache(
-        service.settings.workspace_cache_root, GitRunner(service.settings)
-    )
+    cache = GitCache(service.settings.workspace_cache_root, GitRunner(service.settings))
 
     async def fenced():
         async with transaction(service.factory) as db:

@@ -53,7 +53,6 @@ _KEY = TypeAdapter(IdempotencyKey)
 _ERROR = TypeAdapter(JobErrorCode)
 _KIND = "chat.run"
 _CLEANUP_KIND = "chat.cleanup"
-_GRAPH_VERSION = "chat-graph-v1"
 MAX_REPOSITORIES = 3
 MAX_CONVERSATIONS = 100
 MAX_MESSAGES = 200
@@ -302,7 +301,6 @@ class ChatService:
                         job_id=job.id,
                         actor_id=actor.id,
                         thread_id=uuid4(),
-                        graph_version=_GRAPH_VERSION,
                         selection=chosen_data,
                         status="queued",
                         created_at=now,
