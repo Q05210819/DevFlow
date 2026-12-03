@@ -102,11 +102,10 @@ def _expected_key(actor_id, epoch):
 
 @dataclass(frozen=True, slots=True)
 class FusedCandidate:
-    """One (index version, chunk) identity with both route ranks retained."""
+    """One (index version, chunk) identity with its fused reciprocal-rank score."""
 
     index_version_id: UUID
     chunk_id: UUID
-    bm25_rank: int | None
     dense_rank: int | None
     score: float
 
@@ -140,7 +139,6 @@ def fuse(
             FusedCandidate(
                 index_version_id=key[0],
                 chunk_id=key[1],
-                bm25_rank=bm25_rank,
                 dense_rank=dense_rank,
                 score=score,
             )

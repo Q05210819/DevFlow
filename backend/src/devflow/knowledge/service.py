@@ -94,19 +94,6 @@ class KnowledgeService:
             raise AppError("forbidden", 403, "Administrator access required")
         return await self.access.verify(actor, (repository_id,), fresh=True)
 
-    async def stage_upload(
-        self, actor, repository_id, filename, body, *, document_id=None
-    ):
-        stage, _ = await self._stage(
-            actor,
-            repository_id,
-            filename,
-            body,
-            document_id=document_id,
-            idempotency_key=None,
-        )
-        return stage.id
-
     async def stage_upload_http(
         self, actor, repository_id, filename, body, *, document_id, idempotency_key
     ):

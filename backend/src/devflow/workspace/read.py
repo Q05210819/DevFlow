@@ -461,13 +461,8 @@ class WorkspaceReader:
         kind = text_kind(raw)
         if kind != "text":
             raise RawSourceError(kind)
-        # One bounded materialization, segmented inside the same physical operation.
-        parts = []
-        for offset in range(0, len(raw), 65536):
-            check_time(deadline, cancel)
-            parts.append(raw[offset : offset + 65536])
         check_time(deadline, cancel)
-        return b"".join(parts)
+        return raw
 
     def _tree(
         self,

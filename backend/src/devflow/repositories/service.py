@@ -271,14 +271,6 @@ class RepositoryService:
                 visible.append(item)
         return visible
 
-    async def register(
-        self, actor: Actor, installation_id: int, github_repository_id: int
-    ) -> RepositoryView:
-        view, _ = await self.register_result(
-            actor, installation_id, github_repository_id
-        )
-        return view
-
     async def register_result(
         self, actor: Actor, installation_id: int, github_repository_id: int
     ) -> tuple[RepositoryView, bool]:

@@ -1,5 +1,8 @@
 """Read mounted secrets and encrypt stored credentials without exposing inputs."""
 
+import hashlib
+import hmac
+import secrets
 from pathlib import Path
 
 from cryptography.fernet import Fernet, InvalidToken
@@ -51,21 +54,14 @@ class CredentialCipher:
 
 def random_token() -> SecretStr:
     """256 bits of entropy; URL-safe without padding."""
-    import secrets
-
     return SecretStr(secrets.token_urlsafe(32))
 
 
 def token_hash(value: str) -> str:
-    import hashlib
-
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
 def csrf_token(signing_key: bytes, raw_session: str) -> str:
-    import hashlib
-    import hmac
-
     if len(signing_key) < 32:
         raise secret_configuration_error()
     return hmac.digest(
@@ -74,8 +70,6 @@ def csrf_token(signing_key: bytes, raw_session: str) -> str:
 
 
 def verify_csrf(signing_key: bytes, raw_session: str, supplied: str) -> bool:
-    import hmac
-
     return hmac.compare_digest(
         csrf_token(signing_key, raw_session).encode("ascii"), supplied.encode("utf-8")
     )

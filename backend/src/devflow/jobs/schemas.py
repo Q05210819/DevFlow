@@ -7,16 +7,6 @@ from pydantic import BaseModel, ConfigDict, Field
 from devflow.facts.schemas import StrictDTO
 
 JobStatus = Literal["queued", "running", "retry_wait", "succeeded", "failed"]
-ORDINARY_JOB_KINDS = frozenset(
-    {
-        "repository.access_probe",
-        "repository.sync",
-        "repository.health",
-        "repository.workspace",
-        "knowledge.import",
-        "knowledge.cleanup",
-    }
-)
 MODEL_JOB_KINDS = frozenset(
     {
         "knowledge.index_batch",

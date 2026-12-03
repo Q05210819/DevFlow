@@ -95,32 +95,13 @@ class ChatRetention:
             lease_expiry = job.lease_expires_at
             batch = min(limit, payload.limit)
 
-            candidates = list(
-                await db.execute(
-                    select(
-                        CheckpointAccount.run_id,
-                        CheckpointAccount.thread_id,
-                    )
-                    .join(AgentRun, AgentRun.id == CheckpointAccount.run_id)
-                    .where(
-                        AgentRun.terminal_at.is_not(None),
-                        AgentRun.accepted_retired_at.is_not(None),
-                        AgentRun.accepted_config.is_(None),
-                    )
-                    .order_by(AgentRun.terminal_at, AgentRun.id)
-                    .limit(batch)
-                )
-            )
-
             (
                 tool_calls_reclaimed,
                 messages_reclaimed,
                 receipts_reclaimed,
             ) = await self._reclaim_content(db, batch)
 
-            examined, reclaimed, bytes_reclaimed = await self._delete(
-                [thread_id for _, thread_id in candidates], batch
-            )
+            examined, reclaimed, bytes_reclaimed = await self._delete(batch)
 
             finished_at = await db.scalar(select(func.clock_timestamp()))
             job.status, job.error_code = "succeeded", None
@@ -172,7 +153,7 @@ class ChatRetention:
         receipts = await prune_settled_receipts(db, limit=batch)
         return len(tool_ids), len(message_ids), receipts
 
-    async def _delete(self, threads, batch: int) -> tuple[int, int, int]:
+    async def _delete(self, batch: int) -> tuple[int, int, int]:
         """Delete official rows and accounts under the shared advisory lock.
 
         The candidate predicate is re-checked after the lock is held, so a run
@@ -180,8 +161,6 @@ class ChatRetention:
         decision made before the lock.
         """
 
-        if not threads:
-            return 0, 0, 0
         raw = await psycopg.AsyncConnection.connect(_raw_dsn(self.factory))
         async with raw, raw.transaction(), raw.cursor() as cursor:
             await cursor.execute(_ADVISORY_SQL)

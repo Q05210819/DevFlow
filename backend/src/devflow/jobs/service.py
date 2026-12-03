@@ -78,37 +78,7 @@ class JobService:
     async def _lock_authorization(
         self, session: AsyncSession, actor: Actor, key: tuple
     ):
-        # Same lock order as repository registration and lifecycle writers.
-        user = await check_actor(session, actor, lock=True)
-        installation = await session.scalar(
-            select(GitHubInstallation)
-            .where(GitHubInstallation.installation_id == key[5])
-            .with_for_update()
-        )
-        repository = await session.scalar(
-            select(Repository).where(Repository.id == key[1]).with_for_update()
-        )
-        if (
-            installation is None
-            or repository is None
-            or not installation.available
-            or installation.needs_verification
-            or not repository.enabled
-            or not repository.available
-            or repository.needs_verification
-            or not self.policy.allowed(installation.installation_id)
-            or repository.installation_id != installation.installation_id
-            or key
-            != (
-                actor.id,
-                repository.id,
-                user.auth_version,
-                installation.auth_version,
-                repository.auth_version,
-                installation.installation_id,
-            )
-        ):
-            raise not_found()
+        await self._lock_authorizations(session, actor, [key])
 
     async def submit_probe(
         self, actor: Actor, repository_id: UUID, idempotency_key: str
@@ -356,12 +326,6 @@ class JobService:
         never publish an answer afterwards. A terminal Job is returned
         unchanged; only ``chat.run`` Jobs have a user-cancellable lifecycle.
         """
-        if not isinstance(job_id, UUID):
-            raise AppError("validation_error", 422, "Invalid request")
-        try:
-            _KEY.validate_python(idempotency_key)
-        except ValidationError:
-            raise AppError("validation_error", 422, "Invalid request") from None
         view, snapshots = await self.visibility(actor, job_id)
         if view.status in ("succeeded", "failed"):
             return view

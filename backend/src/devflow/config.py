@@ -34,8 +34,6 @@ class Settings(BaseSettings):
     credential_encryption_key_file: Path | None = None
     app_signing_key_file: Path | None = None
 
-    oauth_state_ttl_seconds: int = Field(default=600, ge=600, le=600)
-    session_ttl_seconds: int = Field(default=28800, ge=28800, le=28800)
     permission_cache_ttl_seconds: int = Field(default=60, ge=0, le=60)
     job_max_attempts: int = Field(default=3, gt=0, le=3)
     job_retry_first_seconds: int = Field(default=10, gt=0)

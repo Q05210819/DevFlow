@@ -18,7 +18,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, validates
 
 from devflow.db import Base
-from devflow.facts.schemas import CollectionInput, FactInput, validate_fact_payload
+from devflow.facts.schemas import validate_fact_payload
 
 
 class Fact(Base):
@@ -85,11 +85,6 @@ class Fact(Base):
     def whitelist_payload(self, key, value):
         return validate_fact_payload(self.kind, value).model_dump(mode="json")
 
-    @classmethod
-    def from_input(cls, value: FactInput) -> "Fact":
-        value = FactInput.model_validate(value)
-        return cls(**value.model_dump())
-
 
 class FactCollection(Base):
     __tablename__ = "fact_collections"
@@ -124,7 +119,3 @@ class FactCollection(Base):
     observed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.clock_timestamp()
     )
-
-    @classmethod
-    def from_input(cls, value: CollectionInput) -> "FactCollection":
-        return cls(**CollectionInput.model_validate(value).model_dump())

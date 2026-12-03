@@ -2,6 +2,7 @@
 
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { queryDefaults } from "@/lib/query";
 import type { QuerySelection, SourcePreview } from "@/features/knowledge/types";
 import type {
   ConversationList, DeletionReceipt, MessagePage, RunReceipt,
@@ -17,7 +18,7 @@ export function useConversations(userId: string) {
   return useQuery({
     queryKey: [...chatKey(userId), "conversations"],
     queryFn: ({ signal }) => api<ConversationList>("/api/v1/conversations", { signal }),
-    retry: false, refetchOnWindowFocus: false, refetchOnReconnect: false,
+    ...queryDefaults,
   });
 }
 
@@ -33,7 +34,7 @@ export function useMessagePages(userId: string, conversationId: string, cursors:
           { signal },
         );
       },
-      retry: false, refetchOnWindowFocus: false, refetchOnReconnect: false,
+      ...queryDefaults,
     })),
   });
 }
@@ -58,7 +59,7 @@ export function useCitationPreview(
     enabled: messageId !== null && citationId !== null,
     // A stored citation is immutable for its version, message and cursor.
     staleTime: Infinity, refetchOnMount: false,
-    retry: false, refetchOnWindowFocus: false, refetchOnReconnect: false,
+    ...queryDefaults,
   });
 }
 

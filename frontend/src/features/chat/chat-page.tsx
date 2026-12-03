@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ApiError } from "@/lib/api";
+import { ApiError, isRevoked } from "@/lib/api";
 import { errorMessage } from "@/features/admin/common";
 import { isTerminal, useJobEvents } from "@/features/jobs/use-job-events";
 import { useKnowledgeOverviews, useRepositoryCatalog } from "@/features/knowledge/queries";
@@ -17,15 +17,6 @@ import {
 import type { CitationView, RunReceipt } from "./types";
 
 type IndexMode = "target" | "active" | "source";
-
-const revokedCodes = [
-  "resource_not_found", "permission_revoked", "reauth_required", "permission_missing",
-  "github_installation_unavailable",
-];
-
-function revoked(error: unknown) {
-  return error instanceof ApiError && (error.status === 401 || revokedCodes.includes(error.code));
-}
 
 function failureText(error: unknown) {
   if (error instanceof ApiError) {
@@ -41,7 +32,6 @@ function failureText(error: unknown) {
       case "model_call_outcome_unknown": return "模型请求结果未知，已保守保留预占，请勿立即重发。";
       case "cancelled": return "本次回答已取消。";
     }
-    return errorMessage(error);
   }
   return errorMessage(error);
 }
@@ -75,7 +65,7 @@ export function ConversationsIndex() {
   const [failure, setFailure] = useState<unknown>(null);
   const logical = useRef<{ signature: string; key: string } | null>(null);
 
-  const revokedNow = revoked(conversations.error);
+  const revokedNow = isRevoked(conversations.error);
   useEffect(() => {
     if (!revokedNow) return;
     void client.cancelQueries({ queryKey: chatKey(userId) });
@@ -160,7 +150,7 @@ export function ConversationsIndex() {
 }
 
 function RunProgress({ jobId, onTerminal }: { jobId: string; onTerminal: () => void }) {
-  const { job, events, connection } = useJobEvents(jobId, 0, false);
+  const { job, events, connection } = useJobEvents(jobId);
   const settled = job ? isTerminal(job.status) : false;
   const latest = events.at(-1)?.status;
   // The persisted Job snapshot lags the stream; progress must show the newest
@@ -228,7 +218,7 @@ export function ConversationDetail({ conversationId }: { conversationId: string 
   const messages = pages.flatMap(page => page.data?.messages ?? []);
   const nextCursor = pages.at(-1)?.data?.next_cursor ?? null;
   const pageError = pages.find(page => page.error)?.error ?? conversations.error;
-  const revokedNow = revoked(pageError);
+  const revokedNow = isRevoked(pageError);
   useEffect(() => {
     if (!revokedNow) return;
     void client.cancelQueries({ queryKey: chatKey(userId) });

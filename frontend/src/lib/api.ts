@@ -10,6 +10,15 @@ export class ApiError extends Error {
   }
 }
 
+const REVOKED_CODES = [
+  "resource_not_found", "permission_revoked", "reauth_required", "permission_missing",
+  "github_installation_unavailable",
+];
+
+export function isRevoked(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 401 || REVOKED_CODES.includes(error.code));
+}
+
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const method = (init.method ?? "GET").toUpperCase();
   const headers = new Headers(init.headers);

@@ -502,18 +502,6 @@ class ChatService:
             raise _answer_invalid()
         return body, manifest
 
-    async def retire_controlled_run(
-        self, session, job_id: UUID, expected: JobFence, outcome: RunOutcome
-    ) -> AgentRun | None:
-        """Retire a run whose execution lease is already lost.
-
-        Cancellation and expired-lease recovery call this while they own the Job
-        transition. It never invents an answer or touches budgets, receipts or
-        evidence; an already terminal run is left exactly as it was.
-        """
-
-        return await retire_run(session, job_id, expected, outcome)
-
     async def history(
         self,
         actor: Actor,

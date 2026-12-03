@@ -42,8 +42,6 @@ _TOOL_CALL_ID = re.compile(r"[!-~]{1,128}")
 class PreparedCall:
     """One immutable request: the body bytes are the only serialization."""
 
-    messages: tuple[BaseMessage, ...]
-    tools: tuple[dict[str, Any], ...]
     manifest: EvidenceManifest
     body: bytes
     request_hash: str
@@ -58,10 +56,6 @@ class ProviderReply:
     tool_query: str | None
     tool_call_id: str | None
     usage: ProviderUsage | None
-
-    @property
-    def request_id(self) -> str | None:
-        return self.usage.request_id if self.usage is not None else None
 
 
 class ProviderAnswerError(AppError):
@@ -137,8 +131,6 @@ class ChatProvider:
         if len(body) > MAX_BODY_BYTES:
             raise _body_too_large()
         return PreparedCall(
-            messages=tuple(messages),
-            tools=tuple(tools),
             manifest=manifest,
             body=body,
             request_hash=hashlib.sha256(body).hexdigest(),
