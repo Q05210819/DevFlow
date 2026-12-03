@@ -248,14 +248,7 @@ class BudgetService:
         run_ledger.reserved += amount
         month_ledger.reserved += amount
         await db.flush()
-        return Reservation(
-            receipt_id=receipt.id,
-            amount=amount,
-            currency=config.chat_budget_currency,
-            pricing_version=config.chat_pricing_version,
-            input_cap=_INPUT_CAP,
-            output_cap=_OUTPUT_CAP,
-        )
+        return Reservation(receipt_id=receipt.id)
 
     async def _replay_receipt(
         self, db, run, receipt, lease, request_hash, parameter_version
@@ -286,14 +279,7 @@ class BudgetService:
         ):
             await self._mark_unknown_receipt(db, run, receipt)
             return _Rejected(_unknown())
-        return Reservation(
-            receipt_id=receipt.id,
-            amount=receipt.amount,
-            currency=receipt.currency,
-            pricing_version=receipt.pricing_version,
-            input_cap=receipt.input_cap,
-            output_cap=receipt.output_cap,
-        )
+        return Reservation(receipt_id=receipt.id)
 
     async def _dispatch(self, db, lease, receipt_id):
         await self._admit(db)

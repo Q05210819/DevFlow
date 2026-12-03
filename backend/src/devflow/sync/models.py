@@ -36,7 +36,6 @@ class RepositorySync(Base):
             name="health_generation_order",
         ),
         CheckConstraint("request_count >= 0", name="request_count"),
-        CheckConstraint("version_hint_sequence >= 0", name="version_hint_sequence"),
         CheckConstraint(
             "health_requested_sequence >= health_processed_sequence AND health_processed_sequence >= 0",
             name="health_sequence_order",
@@ -62,7 +61,6 @@ class RepositorySync(Base):
     status: Mapped[str] = mapped_column(String(32), server_default="idle")
     round_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     request_count: Mapped[int] = mapped_column(Integer, server_default="0")
-    version_hint_sequence: Mapped[int] = mapped_column(BigInteger, server_default="0")
     next_due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     next_reconcile_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_reconciled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

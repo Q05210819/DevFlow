@@ -36,7 +36,7 @@ class JobEventService:
         self.jobs = jobs
 
     async def read_events(
-        self, actor: Actor, job_id: UUID, after: int, limit: int = 100
+        self, actor: Actor, job_id: UUID, after: int
     ) -> list[EventView]:
         _, snapshots = await self.jobs.visibility(actor, job_id)
         # An epoch may change between the first authorization and this snapshot.
@@ -58,7 +58,7 @@ class JobEventService:
                     RunEvent.sequence > after,
                 )
                 .order_by(RunEvent.sequence)
-                .limit(max(1, min(limit, 100)))
+                .limit(100)
             )
             return [EventView(sequence=row.sequence, **row.payload) for row in rows]
 

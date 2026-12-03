@@ -330,11 +330,7 @@ class WebhookService:
             return True
         if not authorized(installation, repository, None):
             return False
-        state = await request_sync(
-            db, repository.id, reason="webhook", target=event.target
-        )
-        if event.event_name in {"push", "create", "delete"}:
-            state.version_hint_sequence += 1
+        await request_sync(db, repository.id, reason="webhook", target=event.target)
         return True
 
     async def _installation(self, db: AsyncSession, event: Lifecycle) -> None:
